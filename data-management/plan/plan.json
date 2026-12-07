@@ -2,11 +2,11 @@
  "project": {
   "name": "OpenMetadata: การบริหารจัดการข้อมูลองค์กร ปี 2570",
   "goal": "ใช้ OpenMetadata เป็นศูนย์กลาง metadata ขององค์กร (Catalog, Glossary, Classification/PII, Data Quality, Lineage) เริ่มนำร่องโดเมน Finance แล้วขยายทุกโดเมน ภายใต้ธรรมาภิบาลข้อมูลที่มีเจ้าของและผู้ดูแลชัดเจน; เป้าหมายสิ้นปี: Owner/คำอธิบาย ≥90%, PII ติดแท็ก 100%, Tier 1–2 มี DQ test ≥80%",
-  "start": "2027-01-04",
+  "start": "2026-12-07",
   "holidays": "2027-04-06, 2027-04-13, 2027-04-14, 2027-04-15, 2027-05-04, 2027-06-03, 2027-07-28, 2027-08-12, 2027-10-13, 2027-12-10, 2027-12-31",
   "asOf": "2026-12-07",
   "doneNote": "",
-  "clickup": ""
+  "clickup": "https://app.clickup.com/90182787756/v/l/li/1100460000013059"
  },
  "tasks": [
   {
@@ -22,7 +22,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc1"
   },
   {
    "key": "T02",
@@ -37,7 +38,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc2"
   },
   {
    "key": "T03",
@@ -67,7 +69,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc3"
   },
   {
    "key": "T05",
@@ -82,7 +85,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc4"
   },
   {
    "key": "T06",
@@ -97,7 +101,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc5"
   },
   {
    "key": "T07",
@@ -112,7 +117,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc6"
   },
   {
    "key": "T08",
@@ -127,7 +133,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc7"
   },
   {
    "key": "T09",
@@ -142,7 +149,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc8"
   },
   {
    "key": "T10",
@@ -157,7 +165,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqc9"
   },
   {
    "key": "T11",
@@ -172,7 +181,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqca"
   },
   {
    "key": "T12",
@@ -187,7 +197,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqcb"
   },
   {
    "key": "T13",
@@ -202,7 +213,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqcc"
   },
   {
    "key": "T14",
@@ -217,7 +229,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqcd"
   },
   {
    "key": "T15",
@@ -232,7 +245,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqce"
   },
   {
    "key": "T16",
@@ -247,7 +261,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqcf"
   },
   {
    "key": "T17",
@@ -262,7 +277,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqcg"
   },
   {
    "key": "T18",
@@ -277,7 +293,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqch"
   },
   {
    "key": "T19",
@@ -292,7 +309,8 @@
    "progress": 0,
    "actualStart": "",
    "actualEnd": "",
-   "evidence": ""
+   "evidence": "",
+   "cu": "https://app.clickup.com/t/z8vk7pcqcj"
   }
  ],
  "planId": "P7f291304c6",
@@ -587,5 +605,11 @@
    "ai": "ร่างรายงานสรุปโครงการ คู่มือดูแลระบบ และข้อเสนอแผนต่อยอด",
    "evidence": ""
   }
+ },
+ "tracker": {
+  "tool": "ClickUp",
+  "target": "Space / OpenMetaData",
+  "list": "OpenMetaData",
+  "pushedAt": "2026-12-07"
  }
 }
