@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แผน: OpenMetadata: การบริหารจัดการข้อมูลองค์กร ปี 2570</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: planning office — calm, exact, a working tool
+   IDEA: a ruled project worksheet where every task carries a "human decision" grade
+   PICTURE: the large task table + a ghost-vs-solid Gantt (normal vs with Claude)
+   COLOUR and TYPE: stone ground, white panels, black ink, brick for human decision; Schibsted Grotesk + IBM Plex Sans Thai
+   LAYOUT: result figures on top, inputs + weight scale, then table, then timeline */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#6b655d,#a39c92);--rule:light-dark(#d6d1c9,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--soft:light-dark(#f4f1ec,#2a2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:700;line-height:1.15;text-wrap:balance;margin:0}h2{font-size:22px;margin-bottom:12px}
+.note{font-size:13px;color:var(--mute)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--ink);background:var(--panel);cursor:pointer;font-weight:600}
+button.pri{background:var(--brick);border-color:var(--brick);color:#fff}button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+input,select,textarea{font-size:16px;background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:8px 10px;width:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:end}
+.top h1{font-size:clamp(30px,4.4vw,48px)}
+.prog{margin:14px 0 0;padding:8px 12px;background:var(--panel);border-left:4px solid var(--brick);font-weight:600;font-size:15px;max-width:62ch}
+.formula{margin-top:14px;font-size:17px;max-width:60ch}.formula b{color:var(--brick)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.figs div{padding:12px 12px 0 0}.figs .n{font-size:clamp(30px,4vw,46px);font-weight:700;line-height:1.05;white-space:nowrap}
+.figs .l{font-size:13px;color:var(--mute)}.figs .hot .n{color:var(--brick)}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band"><div class="wrap top">
+  <div>
+    <h1>แผนงานโครงการที่ Claude ช่วยร่าง</h1>
+    <p class="prog" id="prog" hidden></p>
+    <p class="formula">ระยะเวลาดำเนินงาน = <b>ระยะเวลาปกติ × ค่าน้ำหนัก</b> โดยค่าน้ำหนักขึ้นกับว่างานนั้นต้องใช้คนตัดสินใจมากน้อยเพียงใด ยิ่งต้องใช้วิจารณญาณของคนมาก Claude ยิ่งช่วยลดเวลาได้น้อย</p>
+  </div>
+  <div class="figs" aria-live="polite">
+    <div><div class="n" id="fBase">–</div><div class="l">วันทำการ แบบปกติ</div></div>
+    <div class="hot"><div class="n" id="fAdj">–</div><div class="l">วันทำการ เมื่อมี Claude ช่วย</div></div>
+    <div><div class="n" id="fSave">–</div><div class="l" id="fEnd">ลดลง</div></div>
+  </div>
+</div></header>
+
+<style>
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.card{background:var(--panel);border-radius:10px;padding:20px}
+.fld{display:grid;gap:4px;margin-bottom:12px}.fld label{font-size:13px;font-weight:600}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#status{font-size:14px;color:var(--mute)}#status.err{color:var(--brick)}
+.lv{width:100%;border-collapse:collapse;font-size:14px}
+.lv td,.lv th{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.lv th{font-size:13px;color:var(--mute);font-weight:600}
+.lv input{width:76px;text-align:right;padding:6px 8px}
+.chip{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:700;font-size:14px;color:#fff}
+@media(max-width:860px){.setup{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap setup">
+  <div class="card">
+    <h2>ข้อมูลโครงการ</h2>
+    <div class="fld"><label for="pName">ชื่อโครงการ</label><input id="pName"></div>
+    <div class="fld"><label for="pGoal">เป้าหมาย ขอบเขต และข้อจำกัด (ยิ่งละเอียด Claude ยิ่งร่างได้ตรง)</label><textarea id="pGoal" rows="5"></textarea></div>
+    <div class="row2">
+      <div class="fld"><label for="pStart">วันเริ่มโครงการ</label><input id="pStart" type="date"></div>
+      <div class="fld"><label for="pHol">วันหยุด (YYYY-MM-DD คั่นด้วย ,)</label><input id="pHol" placeholder="2027-02-12, 2027-04-13"></div>
+    </div>
+    <div class="fld"><label for="pDone">งานที่ดำเนินการไปแล้ว (ถ้าเป็นโครงการที่เริ่มไปแล้ว)</label><textarea id="pDone" rows="3" placeholder="เช่น ออกแบบฐานข้อมูลเสร็จ ต.ค., API ทำไปแล้วราว 60%, ยังไม่ได้ทำ UAT"></textarea></div>
+    <div class="row2">
+      <div class="fld"><label for="pTgt">ปลายทาง ClickUp ที่มีอยู่แล้ว (ลิงก์ หรือ Space / List)</label><input id="pTgt" placeholder="DGSI / Data Request System"></div>
+      <div class="fld"><label for="pAsOf">ข้อมูลสถานะ ณ วันที่</label><input id="pAsOf" type="date"></div>
+    </div>
+    <div class="acts">
+      <button class="pri" id="bDraft">ให้ Claude ร่างแผน</button>
+      <button id="bAssess" title="ให้ Claude ประเมินระดับและค่าเวลาเฉพาะงานที่ยังว่าง">ประเมินงานที่ยังว่าง</button>
+      <span id="status"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>ระดับการตัดสินใจของคน → ค่าน้ำหนัก</h2>
+    <table class="lv"><thead><tr><th>ระดับ</th><th>ลักษณะงาน</th><th>ค่าน้ำหนัก</th></tr></thead><tbody id="lvBody"></tbody></table>
+    <p class="note">ปรับค่าน้ำหนักให้เข้ากับทีมได้ เช่น ถ้าทีมยังไม่คุ้นกับการตรวจงานที่ AI ร่าง ให้เพิ่มค่าระดับ 1–2 ขึ้น</p>
+  </div>
+</div></section>
+
+<style>
+.tasks{display:grid;gap:12px}.tasks.compact .tk-body{display:none}
+.phs-h{margin-top:14px;padding:14px 16px;background:var(--ink);color:var(--bg);border-radius:10px}
+.phh{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:8px 16px;align-items:center}.phh b{font-size:18px;line-height:1.3}
+.tasks .phh textarea{background:var(--panel);color:var(--ink);border-color:transparent;font-size:16px;min-height:0;font-weight:500}
+.phs{font-size:14px;white-space:nowrap}.phs.over{background:var(--brick);color:#fff;padding:4px 10px;border-radius:4px;font-weight:600;white-space:normal}.phs.ok::before{content:"✓ "}
+.task{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;display:grid;gap:12px}
+.task.s-done{background:light-dark(#f4f2ee,#1d1a18)}.task.s-check{border-left:6px solid var(--brick)}.task.new{border-left:6px solid light-dark(#2f7a4f,#6fcf97)}
+.tk-top{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:start}
+.tk-no{font-size:22px;font-weight:700;line-height:1.6;color:var(--mute);text-align:center}
+.tasks .tk-name{font-size:18px;font-weight:600;line-height:1.45;border-color:transparent}
+.tk-meta{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;padding-left:50px}
+.m{display:grid;gap:3px;font-size:13px;color:var(--mute);font-weight:600}.m b{color:var(--ink);font-size:15px;white-space:nowrap}
+.tasks .m select,.tasks .m input{font-size:16px;padding:7px 9px;width:auto}.tasks .m .w70{width:88px}.tasks .m .w90{width:120px}.tk-meta .m:has(.wph){flex:1 1 320px}.tasks .m .wph{width:100%}
+.adjv{font-size:24px;font-weight:700;color:var(--brick);line-height:1.1}.adjv small{font-size:13px;color:var(--mute);font-weight:600;margin-left:6px}
+.tk-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-left:50px}
+.fl{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute);align-content:start}
+.tasks textarea{font-size:16px;line-height:1.6;resize:none;overflow:hidden;field-sizing:content;min-height:2.8em;color:var(--ink)}
+.tasks input,.tasks select,.tasks textarea{border-color:var(--rule)}.task.s-done textarea{color:var(--mute)}
+.tasks .chg{box-shadow:inset 4px 0 var(--brick);background:light-dark(#fdf1ee,#3a221d)}
+.prop{background:light-dark(#fff7e6,#2e2618);border-radius:8px;padding:10px 14px;font-size:16px;margin-left:50px;line-height:1.6}.prop .acts{display:inline-flex;margin-left:12px;gap:6px;vertical-align:middle}
+.rowact{display:flex;gap:6px}.rowact .x{min-width:44px;padding:0 10px}
+@media(max-width:900px){.tk-body{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tk-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}.tasks .m select,.tasks .m input,.tasks .m .w70,.tasks .m .w90{width:100%}.tk-meta .m:has(.wph){grid-column:1/-1}.tk-meta,.tk-body{padding-left:0}.prop{margin-left:0}.tk-top{grid-template-columns:30px minmax(0,1fr)}.rowact{grid-column:1/-1;justify-content:flex-end}.phh{grid-template-columns:minmax(0,1fr)}.tasks .m .wph{width:100%}}
+.stt{font-weight:600;min-width:118px}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.x{min-height:36px;padding:0 10px;border-color:var(--rule);font-weight:400}
+.sample{display:inline-block;margin-left:8px;font-size:13px;color:var(--brick);font-weight:600}
+.rv{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;min-height:44px}.rv input{width:20px;height:20px}
+.cu{display:block;font-size:12px;color:var(--brick)}
+.cbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 16px;margin-bottom:12px;border-radius:8px;background:var(--panel);border-left:6px solid var(--brick)}
+.cbar.ok{border-left-color:light-dark(#2f7a4f,#6fcf97)}.ctxt{display:grid;gap:2px;font-size:14px}.ctxt b{font-size:16px}.cblock{color:var(--brick);font-weight:600}#cMsg{color:var(--mute)}
+.dlist{grid-column:1/-1;margin:0;padding:8px 0 0;list-style:none;border-top:1px solid var(--rule);max-height:280px;overflow:auto;font-size:14px}
+.dlist li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--rule)}
+.thead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="thead"><h2 style="margin:0">ภาระงาน<span class="sample" id="sampleTag">ตัวอย่างแผน — ร่างใหม่หรือแก้ไขได้ทุกช่อง</span></h2>
+    <div class="acts"><button id="bView" aria-pressed="false">แสดงแบบย่อ</button><button id="bAdd">+ เพิ่มงาน</button><button id="bUndo" disabled title="Ctrl+Z">ย้อนกลับ</button><button id="bCopy">คัดลอกไปวางใน Excel</button><button id="bSave">บันทึกฉบับร่าง</button></div></div>
+  <div class="cbar wait" id="cbar" aria-live="polite">
+    <div class="ctxt"><b id="cTitle"></b><span id="cInfo"></span><span id="cBlock" class="cblock"></span><span id="cMsg"></span></div>
+    <div class="acts"><button id="bDiff" hidden aria-expanded="false">ดูสิ่งที่แก้</button><button id="bAcceptAll" hidden>รับข้อเสนอทั้งหมด</button><button class="pri" id="bConfirm">ยืนยันแผน</button></div>
+    <ul id="diffList" class="dlist" hidden></ul>
+  </div>
+  <div id="tBody" class="tasks"></div><datalist id="phList"></datalist>
+  <p class="note" id="trk" hidden></p>
+  <p class="note">“ต่อจากงาน” ใส่เลขลำดับงานก่อนหน้า คั่นด้วย , (เว้นว่าง = เริ่มได้ทันที) • นับเฉพาะวันทำการ จันทร์–ศุกร์ ไม่รวมวันหยุดที่ระบุ</p>
+</div></section>
+
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-bottom:8px}
+.legend i{display:inline-block;width:22px;height:10px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.fig{position:relative;background:var(--panel);border-radius:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>ไทม์ไลน์ เทียบแบบปกติกับเมื่อมี Claude ช่วย</h2>
+  <div class="legend"><span><i style="border:1.5px dashed var(--mute)"></i>ระยะเวลาปกติ</span><span><i style="background:var(--brick)"></i>เมื่อมี Claude ช่วย (สีเข้ม = คนตัดสินใจมาก)</span><span><i style="background:var(--ink);opacity:.35"></i>เสร็จแล้ว / ส่วนที่คืบหน้า</span><span><i style="background:var(--brick);width:3px"></i>วันที่ของข้อมูลสถานะ</span></div>
+  <div class="fig" id="gWrap"><svg id="gantt" role="img" aria-label="แผนภูมิแกนต์ของแผนงาน"></svg></div>
+</div></section>
+
+<script id="state" type="application/json">{"project": {"name": "OpenMetadata: การบริหารจัดการข้อมูลองค์กร ปี 2570", "goal": "ใช้ OpenMetadata เป็นศูนย์กลาง metadata ขององค์กร (Catalog, Glossary, Classification/PII, Data Quality, Lineage) เริ่มนำร่องโดเมน Education แล้วขยายทุกโดเมน ภายใต้ธรรมาภิบาลข้อมูลที่มีเจ้าของและผู้ดูแลชัดเจน; เป้าหมายสิ้นปี: Owner/คำอธิบาย ≥90%, PII ติดแท็ก 100%, Tier 1–2 มี DQ test ≥80%", "start": "2027-01-04", "holidays": "2027-04-06, 2027-04-13, 2027-04-14, 2027-04-15, 2027-05-04, 2027-06-03, 2027-07-28, 2027-08-12, 2027-10-13, 2027-12-10, 2027-12-31", "asOf": "", "doneNote": "", "clickup": ""}, "levels": [{"k": 1, "name": "งานประจำ", "desc": "ทำตามแบบแผนได้ คนเพียงตรวจผลสั้น ๆ เช่น จัดรูปแบบ แปลง เอกสารซ้ำ", "w": 0.3}, {"k": 2, "name": "ร่างแล้วคนตรวจ", "desc": "Claude ร่าง/วิเคราะห์ได้เกือบทั้งหมด คนตรวจและแก้ เช่น TOR, รายงาน, โค้ด", "w": 0.5}, {"k": 3, "name": "ทำร่วมกัน", "desc": "ต้องใช้บริบทองค์กร คนกับ Claude สลับกันคิด เช่น ออกแบบระบบ, วิเคราะห์ทางเลือก", "w": 0.7}, {"k": 4, "name": "คนนำ Claude เสริม", "desc": "ตัดสินใจเชิงนโยบาย ประสานหลายฝ่าย Claude ช่วยเตรียมข้อมูล", "w": 0.85}, {"k": 5, "name": "คนตัดสินใจทั้งหมด", "desc": "อนุมัติ เจรจา ประชุม ลงนาม ความรับผิดชอบทางกฎหมาย", "w": 1}], "tasks": [{"key": "T01", "phase": "1. MVP: Data Catalog โดเมน Education", "name": "แต่งตั้งคณะกรรมการธรรมาภิบาลข้อมูล, DGO และ Data Steward รายกอง (RACI)", "base": 15.0, "level": 5, "deps": "", "human": "ผู้บริหารเลือกและลงนามคำสั่งแต่งตั้ง, กองส่งรายชื่อ Steward", "ai": "ร่างคำสั่ง, TOR บทบาท และตาราง RACI", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T02", "phase": "1. MVP: Data Catalog โดเมน Education", "name": "ยืนยันเทคโนโลยี Data Lake/Pipeline/BI/SSO และจัดหาโครงสร้างพื้นฐาน + บัญชี read-only", "base": 10.0, "level": 4, "deps": "", "human": "IT Infra อนุมัติทรัพยากร, ตัดสินใจ self-hosted หรือ managed", "ai": "ทำรายการ connector, sizing และเทียบต้นทุนทางเลือก", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T03", "phase": "1. MVP: Data Catalog โดเมน Education", "name": "ร่างนโยบายชั้นความลับข้อมูล, Tier, Retention และมาตรฐานคำอธิบาย", "base": 8.0, "level": 3, "deps": "", "human": "DGO + DPO กำหนดเกณฑ์ตามระเบียบมหาวิทยาลัย/PDPA", "ai": "ร่างนโยบายจากแนวปฏิบัติและตัวอย่างข้อมูลจริง", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T04", "phase": "1. MVP: Data Catalog โดเมน Education", "name": "ติดตั้ง OpenMetadata (Dev+Prod), SSO, Teams/Roles/Policies และ metadata model (Domains, Classifications, Custom Properties)", "base": 14.0, "level": 3, "deps": "2", "human": "Data Engineering ติดตั้งและตัดสินใจค่าด้านความปลอดภัย", "ai": "เขียน Helm values/Compose และสคริปต์สร้าง metadata model", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T05", "phase": "1. MVP: Data Catalog โดเมน Education", "name": "ทำความสะอาด Data Inventory, ingest Data Lake + SmartEdu และนำเข้า Inventory (owner, tags, custom properties)", "base": 14.0, "level": 2, "deps": "4", "human": "Steward ยืนยันชื่อระบบต้นทาง/การจับคู่ที่ไม่แน่ใจ", "ai": "ปรับชื่อให้เป็นมาตรฐาน จับคู่ FQN และเขียนสคริปต์นำเข้าผ่าน SDK/CSV", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T06", "phase": "1. MVP: Data Catalog โดเมน Education", "name": "Steward Education เขียนคำอธิบายตาราง Master/Reference, อบรม Steward รุ่น 1 และทดสอบใช้งานกับผู้ใช้ (ส่งมอบ MVP)", "base": 10.0, "level": 3, "deps": "1,5", "human": "Steward ตรวจความถูกต้องเชิงธุรกิจ, ผู้ใช้ทดลองค้นหา, freeze สเปรดชีต", "ai": "ร่างคำอธิบายจาก schema/profiling และทำคู่มืออบรม", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T07", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "name": "เสนอคณะกรรมการอนุมัตินโยบายชั้นความลับ, Tier และ Retention", "base": 15.0, "level": 5, "deps": "1,3", "human": "คณะกรรมการพิจารณาและมีมติ", "ai": "เตรียมวาระ สรุปประเด็น และตัวอย่างผลกระทบ", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T08", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "name": "กำหนด Tier ตาราง Education, ตั้ง Profiler, DQ Test Suite (Tier 1–2) และ Alerts", "base": 12.0, "level": 2, "deps": "6,7", "human": "Steward กำหนดกฎธุรกิจและเกณฑ์ผ่าน", "ai": "เสนอ test จาก profiling และเขียน custom SQL test", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T09", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "name": "เก็บ lineage จาก query log, pipeline และ dashboard connector ของ MU Analytic", "base": 10.0, "level": 3, "deps": "6", "human": "Data Engineering ยืนยันเส้นทางที่ระบบอนุมานผิด", "ai": "ตั้งค่า ingestion, ตรวจช่องว่างของ lineage และเติมด้วย API", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T10", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "name": "Auto-classification PII/PDPA แล้วให้ Steward และ DPO ตรวจรับรอง", "base": 10.0, "level": 4, "deps": "6,7", "human": "DPO ตัดสินใจและรับรองชั้นข้อมูลส่วนบุคคล", "ai": "รัน auto-classification และสรุปรายการคอลัมน์ที่ต้องตรวจ", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T11", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "name": "สร้าง Glossary กลาง + Education (≥ 80 คำ) ผ่าน workflow อนุมัติ", "base": 15.0, "level": 4, "deps": "6", "human": "Steward/คณะกรรมการนิยามและอนุมัติคำศัพท์", "ai": "ร่างนิยามจากระเบียบ/รายงานและผูกคำกับคอลัมน์", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T12", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "name": "ทดสอบกับ Steward/ผู้ใช้ และรายงาน KPI ไตรมาส 2 ต่อคณะกรรมการ (ส่งมอบ phase 2)", "base": 3.0, "level": 4, "deps": "8,9,10,11", "human": "DGO นำเสนอผลและรับข้อเสนอแนะ", "ai": "สรุป KPI จาก Data Insights และร่างรายงาน", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T13", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "name": "Onboard โดเมน Finance (ERP เดิม): metadata, owner, คำอธิบาย, Tier, DQ", "base": 12.0, "level": 4, "deps": "12", "human": "กองคลังกำหนดความหมายและสิทธิ์ข้อมูลการเงิน", "ai": "ทำซ้ำ playbook นำร่อง ร่างคำอธิบายและ test", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T14", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "name": "ทำ mapping ตาราง ERP เดิม → SAP S/4HANA (Glossary + lineage ล่วงหน้า)", "base": 10.0, "level": 4, "deps": "13", "human": "กองคลัง/ทีม S/4HANA ยืนยันการจับคู่", "ai": "ร่าง mapping จาก schema ทั้งสองฝั่ง", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T15", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "name": "Onboard โดเมน Research (MUREX, SciVal)", "base": 10.0, "level": 3, "deps": "12", "human": "กองบริหารงานวิจัยตรวจคำอธิบายและตัวชี้วัด", "ai": "ตั้ง connector และร่าง metadata", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T16", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "name": "Onboard โดเมน HR และ Student พร้อมตรวจ PII กับ DPO", "base": 12.0, "level": 4, "deps": "12", "human": "เจ้าของข้อมูลและ DPO รับรองข้อมูลส่วนบุคคล", "ai": "ร่าง metadata และรายการคอลัมน์ PII", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T17", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "name": "อบรม Steward รุ่น 2 และผู้ใช้ทั่วไป, ทดสอบใช้งานและส่งมอบ phase 3", "base": 5.0, "level": 3, "deps": "14,15,16", "human": "Steward แต่ละกองทดลองใช้และยืนยันความพร้อม", "ai": "ปรับคู่มือ/สไลด์อบรมและแบบสอบถาม", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T18", "phase": "4. ต่อยอด: Data Product และงานประจำ (BAU)", "name": "ลงทะเบียน Data Products + Data Contracts ของ MU Data Platform และเริ่ม Certification (Gold/Silver/Bronze)", "base": 15.0, "level": 3, "deps": "17", "human": "Data Owner กำหนด SLA และรับรองชุดข้อมูล", "ai": "ร่าง contract จาก schema/DQ ปัจจุบัน และประเมินเกณฑ์ certification", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}, {"key": "T20", "phase": "4. ต่อยอด: Data Product และงานประจำ (BAU)", "name": "ส่งมอบกระบวนการ BAU ให้ DGO (รวมแผน re-point ERP → S/4HANA หลัง go-live), ทบทวนผลและเสนอแผนต่อ", "base": 10.0, "level": 4, "deps": "18", "human": "DGO รับมอบงาน, คณะกรรมการพิจารณาแผนปีถัดไป", "ai": "สรุป KPI ทั้งปี บทเรียน และร่างแผน 2571", "actualStart": "", "actualEnd": "", "status": "todo", "progress": 0, "evidence": ""}], "sample": false, "planId": "P7f291304c6", "reviewed": false, "phases": [{"name": "1. MVP: Data Catalog โดเมน Education", "goal": "Steward และผู้ใช้ข้อมูลโดเมน Education ค้นหาตาราง Data Lake/SmartEdu ได้ใน OpenMetadata พร้อมเจ้าของ คำอธิบาย และข้อมูลจาก Data Inventory แทนสเปรดชีต"}, {"name": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "goal": "Steward/Data Engineering ได้รับแจ้งเตือนคุณภาพข้อมูลอัตโนมัติ เห็นเส้นทางข้อมูลถึงรายงาน MU Analytic และ DPO มีรายการคอลัมน์ PII ที่รับรองแล้ว พร้อม Glossary รุ่นแรก"}, {"name": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "goal": "ทุกกอง/โดเมนหลักมีเจ้าของ ผู้ดูแล และ metadata ใน OpenMetadata พร้อม mapping ERP → SAP S/4HANA สำหรับฝั่งการเงิน"}, {"name": "4. ต่อยอด: Data Product และงานประจำ (BAU)", "goal": "ชุดข้อมูลเผยแพร่ใน MU Data Platform เป็น Data Product ที่มี Data Contract และ Certification และส่งมอบกระบวนการให้ DGO ดูแลเป็นงานประจำ (การย้าย connector ไป S/4HANA ทำเป็นงาน BAU หลัง go-live ~ต.ค. 2570)"}], "rules": {"maxPhaseMonths": 2}, "draft": {"T01": {"name": "แต่งตั้งคณะกรรมการธรรมาภิบาลข้อมูล, DGO และ Data Steward รายกอง (RACI)", "phase": "1. MVP: Data Catalog โดเมน Education", "base": 15.0, "level": 5, "deps": "", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "ผู้บริหารเลือกและลงนามคำสั่งแต่งตั้ง, กองส่งรายชื่อ Steward", "ai": "ร่างคำสั่ง, TOR บทบาท และตาราง RACI", "evidence": ""}, "T02": {"name": "ยืนยันเทคโนโลยี Data Lake/Pipeline/BI/SSO และจัดหาโครงสร้างพื้นฐาน + บัญชี read-only", "phase": "1. MVP: Data Catalog โดเมน Education", "base": 10.0, "level": 4, "deps": "", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "IT Infra อนุมัติทรัพยากร, ตัดสินใจ self-hosted หรือ managed", "ai": "ทำรายการ connector, sizing และเทียบต้นทุนทางเลือก", "evidence": ""}, "T03": {"name": "ร่างนโยบายชั้นความลับข้อมูล, Tier, Retention และมาตรฐานคำอธิบาย", "phase": "1. MVP: Data Catalog โดเมน Education", "base": 8.0, "level": 3, "deps": "", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "DGO + DPO กำหนดเกณฑ์ตามระเบียบมหาวิทยาลัย/PDPA", "ai": "ร่างนโยบายจากแนวปฏิบัติและตัวอย่างข้อมูลจริง", "evidence": ""}, "T04": {"name": "ติดตั้ง OpenMetadata (Dev+Prod), SSO, Teams/Roles/Policies และ metadata model (Domains, Classifications, Custom Properties)", "phase": "1. MVP: Data Catalog โดเมน Education", "base": 14.0, "level": 3, "deps": "2", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "Data Engineering ติดตั้งและตัดสินใจค่าด้านความปลอดภัย", "ai": "เขียน Helm values/Compose และสคริปต์สร้าง metadata model", "evidence": ""}, "T05": {"name": "ทำความสะอาด Data Inventory, ingest Data Lake + SmartEdu และนำเข้า Inventory (owner, tags, custom properties)", "phase": "1. MVP: Data Catalog โดเมน Education", "base": 14.0, "level": 2, "deps": "4", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "Steward ยืนยันชื่อระบบต้นทาง/การจับคู่ที่ไม่แน่ใจ", "ai": "ปรับชื่อให้เป็นมาตรฐาน จับคู่ FQN และเขียนสคริปต์นำเข้าผ่าน SDK/CSV", "evidence": ""}, "T06": {"name": "Steward Education เขียนคำอธิบายตาราง Master/Reference, อบรม Steward รุ่น 1 และทดสอบใช้งานกับผู้ใช้ (ส่งมอบ MVP)", "phase": "1. MVP: Data Catalog โดเมน Education", "base": 10.0, "level": 3, "deps": "1,5", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "Steward ตรวจความถูกต้องเชิงธุรกิจ, ผู้ใช้ทดลองค้นหา, freeze สเปรดชีต", "ai": "ร่างคำอธิบายจาก schema/profiling และทำคู่มืออบรม", "evidence": ""}, "T07": {"name": "เสนอคณะกรรมการอนุมัตินโยบายชั้นความลับ, Tier และ Retention", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "base": 15.0, "level": 5, "deps": "1,3", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "คณะกรรมการพิจารณาและมีมติ", "ai": "เตรียมวาระ สรุปประเด็น และตัวอย่างผลกระทบ", "evidence": ""}, "T08": {"name": "กำหนด Tier ตาราง Education, ตั้ง Profiler, DQ Test Suite (Tier 1–2) และ Alerts", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "base": 12.0, "level": 2, "deps": "6,7", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "Steward กำหนดกฎธุรกิจและเกณฑ์ผ่าน", "ai": "เสนอ test จาก profiling และเขียน custom SQL test", "evidence": ""}, "T09": {"name": "เก็บ lineage จาก query log, pipeline และ dashboard connector ของ MU Analytic", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "base": 10.0, "level": 3, "deps": "6", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "Data Engineering ยืนยันเส้นทางที่ระบบอนุมานผิด", "ai": "ตั้งค่า ingestion, ตรวจช่องว่างของ lineage และเติมด้วย API", "evidence": ""}, "T10": {"name": "Auto-classification PII/PDPA แล้วให้ Steward และ DPO ตรวจรับรอง", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "base": 10.0, "level": 4, "deps": "6,7", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "DPO ตัดสินใจและรับรองชั้นข้อมูลส่วนบุคคล", "ai": "รัน auto-classification และสรุปรายการคอลัมน์ที่ต้องตรวจ", "evidence": ""}, "T11": {"name": "สร้าง Glossary กลาง + Education (≥ 80 คำ) ผ่าน workflow อนุมัติ", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "base": 15.0, "level": 4, "deps": "6", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "Steward/คณะกรรมการนิยามและอนุมัติคำศัพท์", "ai": "ร่างนิยามจากระเบียบ/รายงานและผูกคำกับคอลัมน์", "evidence": ""}, "T12": {"name": "ทดสอบกับ Steward/ผู้ใช้ และรายงาน KPI ไตรมาส 2 ต่อคณะกรรมการ (ส่งมอบ phase 2)", "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)", "base": 3.0, "level": 4, "deps": "8,9,10,11", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "DGO นำเสนอผลและรับข้อเสนอแนะ", "ai": "สรุป KPI จาก Data Insights และร่างรายงาน", "evidence": ""}, "T13": {"name": "Onboard โดเมน Finance (ERP เดิม): metadata, owner, คำอธิบาย, Tier, DQ", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "base": 12.0, "level": 4, "deps": "12", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "กองคลังกำหนดความหมายและสิทธิ์ข้อมูลการเงิน", "ai": "ทำซ้ำ playbook นำร่อง ร่างคำอธิบายและ test", "evidence": ""}, "T14": {"name": "ทำ mapping ตาราง ERP เดิม → SAP S/4HANA (Glossary + lineage ล่วงหน้า)", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "base": 10.0, "level": 4, "deps": "13", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "กองคลัง/ทีม S/4HANA ยืนยันการจับคู่", "ai": "ร่าง mapping จาก schema ทั้งสองฝั่ง", "evidence": ""}, "T15": {"name": "Onboard โดเมน Research (MUREX, SciVal)", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "base": 10.0, "level": 3, "deps": "12", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "กองบริหารงานวิจัยตรวจคำอธิบายและตัวชี้วัด", "ai": "ตั้ง connector และร่าง metadata", "evidence": ""}, "T16": {"name": "Onboard โดเมน HR และ Student พร้อมตรวจ PII กับ DPO", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "base": 12.0, "level": 4, "deps": "12", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "เจ้าของข้อมูลและ DPO รับรองข้อมูลส่วนบุคคล", "ai": "ร่าง metadata และรายการคอลัมน์ PII", "evidence": ""}, "T17": {"name": "อบรม Steward รุ่น 2 และผู้ใช้ทั่วไป, ทดสอบใช้งานและส่งมอบ phase 3", "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student", "base": 5.0, "level": 3, "deps": "14,15,16", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "Steward แต่ละกองทดลองใช้และยืนยันความพร้อม", "ai": "ปรับคู่มือ/สไลด์อบรมและแบบสอบถาม", "evidence": ""}, "T18": {"name": "ลงทะเบียน Data Products + Data Contracts ของ MU Data Platform และเริ่ม Certification (Gold/Silver/Bronze)", "phase": "4. ต่อยอด: Data Product และงานประจำ (BAU)", "base": 15.0, "level": 3, "deps": "17", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "Data Owner กำหนด SLA และรับรองชุดข้อมูล", "ai": "ร่าง contract จาก schema/DQ ปัจจุบัน และประเมินเกณฑ์ certification", "evidence": ""}, "T20": {"name": "ส่งมอบกระบวนการ BAU ให้ DGO (รวมแผน re-point ERP → S/4HANA หลัง go-live), ทบทวนผลและเสนอแผนต่อ", "phase": "4. ต่อยอด: Data Product และงานประจำ (BAU)", "base": 10.0, "level": 4, "deps": "18", "status": "todo", "progress": 0, "actualStart": "", "actualEnd": "", "human": "DGO รับมอบงาน, คณะกรรมการพิจารณาแผนปีถัดไป", "ai": "สรุป KPI ทั้งปี บทเรียน และร่างแผน 2571", "evidence": ""}}}</script>
+
+<script id="app">
+{
+const TPL='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+let S=JSON.parse(document.getElementById('state').textContent);
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LC=k=>`color-mix(in srgb, var(--brick) ${[30,48,66,84,100][k-1]||50}%, var(--mute))`;
+const r1=n=>Math.round(n*10)/10;
+let sample=null,art=null;
+if(!S.planId)S.planId='P'+Date.now().toString(36);
+
+/* ---------- dates ---------- */
+const pD=s=>{const[a,b,c]=(s||'').split('-').map(Number);return a?new Date(a,b-1,c):new Date()};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const th=d=>d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});
+function workDates(n){const hol=new Set((S.project.holidays||'').split(/[,\s]+/).filter(Boolean));const out=[];const d=pD(S.project.start);let g=0;while(out.length<n&&g<5000){g++;const w=d.getDay();if(w&&w!==6&&!hol.has(iso(d)))out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
+
+/* ---------- schedule ---------- */
+const W=k=>(S.levels.find(l=>l.k==k)||{w:1}).w;
+const depList=t=>String(t.deps||'').split(/[,\s]+/).map(Number).filter(n=>n>0);
+const STL={todo:'ยังไม่เริ่ม',doing:'กำลังทำ',done:'เสร็จแล้ว',check:'รอยืนยัน'};
+let WD=[],WI={};
+function buildWD(){WD=workDates(2000);WI={};WD.forEach((d,i)=>{WI[iso(d)]=i})}
+function idxOf(s){if(!s||!WD.length)return null;const d=pD(s);if(d<=WD[0])return 0;for(let k=0;k<12;k++){const v=WI[iso(d)];if(v!=null)return v;d.setDate(d.getDate()+1)}return null}
+const tracked=()=>S.tasks.some(t=>t.status&&t.status!=='todo');
+const asOf=()=>tracked()&&S.project.asOf?(idxOf(S.project.asOf)??0):0;
+function schedule(useAdj){const ef=[],k=useAdj?'a':'b',A=asOf();
+S.tasks.forEach((t,i)=>{const full=useAdj?(+t.base||0)*W(t.level):(+t.base||0);let dep=0;depList(t).forEach(n=>{if(n-1<i&&ef[n-1]!=null)dep=Math.max(dep,ef[n-1])});
+const s=t.status||'todo',as=idxOf(t.actualStart),ae=idxOf(t.actualEnd);let es,e;
+if(s==='done'){if(ae!=null){e=ae+1;es=as!=null?Math.min(as,ae):Math.max(0,e-full)}else{e=A?Math.min(dep+full,Math.max(A,full)):dep+full;es=Math.max(0,e-full)}}
+else if(s==='doing'){es=as!=null?as:Math.min(dep,A||dep);e=Math.max(es,A)+full*(1-Math.min(100,Math.max(0,+t.progress||0))/100)}
+else{es=Math.max(dep,A);e=es+full}
+ef[i]=e;t['_es'+k]=es;t['_ef'+k]=e});return Math.max(0,...ef)}
+const goalOf=n=>((S.phases||[]).find(p=>p.name===n)||{}).goal||'';
+const maxM=()=>+((S.rules||{}).maxPhaseMonths)||2;
+const addM=(d,n)=>{const r=new Date(d.getFullYear(),d.getMonth()+n,1),last=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(d.getDate(),last));return r};
+function phaseSpans(){const out=[];const names=[...new Set(S.tasks.map(t=>t.phase||''))];names.forEach(n=>{const ts=S.tasks.filter(t=>(t.phase||'')===n);let s=null,e=null;
+ts.forEach(t=>{const[a,b]=span(t);if(a&&(!s||a<s))s=a;if(b&&(!e||b>e))e=b});if(!s||!e)return;const lim=addM(s,maxM());lim.setDate(lim.getDate()-1);
+const done=ts.every(t=>t.status==='done');out.push({n,s,e,lim,done,over:!done&&e>lim,mo:Math.round((e-s)/864e5/30.44*10)/10,goal:goalOf(n)})});return out}
+const span=t=>{const s=WD[Math.floor(t._esa)],e=WD[Math.max(Math.floor(t._esa),Math.ceil(t._efa)-1)];return[s,e]};
+
+/* ---------- render ---------- */
+function renderProject(){$('pName').value=S.project.name||'';$('pGoal').value=S.project.goal||'';$('pStart').value=S.project.start||'';$('pHol').value=S.project.holidays||'';$('pTgt').value=S.project.clickup||'';$('pAsOf').value=S.project.asOf||'';$('pDone').value=S.project.doneNote||'';$('sampleTag').hidden=!S.sample;const tk=S.tracker||{};$('trk').hidden=!tk.pushedAt;$('trk').textContent=tk.pushedAt?`ส่งเข้า ${tk.tool||'ClickUp'} แล้วเมื่อ ${tk.pushedAt}${tk.list?' • List: '+tk.list:''}`:''}
+function renderLevels(){$('lvBody').innerHTML=S.levels.map((l,i)=>`<tr><td><span class="chip" style="background:${LC(l.k)}">${l.k}</span></td><td><b>${esc(l.name)}</b><div class="note">${esc(l.desc)}</div></td><td><input type="number" step="0.05" min="0.05" max="1.5" data-lv="${i}" value="${esc(l.w)}" aria-label="ค่าน้ำหนักระดับ ${l.k}"></td></tr>`).join('')}
+function renderTasks(){let last=null;
+$('tBody').innerHTML=S.tasks.map((t,i)=>{let h='';if(t.phase&&t.phase!==last){h=`<div class="phs-h"><div class="phh"><b>${esc(t.phase)}</b><textarea data-pg="${esc(t.phase)}" rows="1" placeholder="เป้าหมายของ phase นี้: ส่งมอบอะไร ให้ใครใช้" aria-label="เป้าหมายของ ${esc(t.phase)}">${esc(goalOf(t.phase))}</textarea><span class="phs" data-ph="${esc(t.phase)}"></span></div></div>`;last=t.phase}
+const cu=/^https:\/\//.test(t.cu||"")?` <a class="cu" href="${esc(t.cu)}" target="_blank" rel="noopener">เปิดใน ClickUp</a>`:"";const s=t.status||'todo';
+const act=(s==='done'||s==='doing'?`<label class="m">เริ่มจริง<input type="date" data-f="actualStart" value="${esc(t.actualStart)}"></label>`:'')+(s==='done'?`<label class="m">เสร็จจริง<input type="date" data-f="actualEnd" value="${esc(t.actualEnd)}"></label>`:'');
+return h+`<article class="task s-${s}" data-i="${i}" aria-label="งาน ${i+1}">
+<div class="tk-top"><span class="tk-no">${i+1}</span><textarea class="tk-name" data-f="name" rows="1" aria-label="ชื่องาน ${i+1}" placeholder="ชื่อภาระงาน">${esc(t.name)}</textarea>
+<div class="rowact"><button class="x" data-mv="${i},-1" aria-label="เลื่อนงาน ${i+1} ขึ้น"${i?'':' disabled'}>↑</button><button class="x" data-mv="${i},1" aria-label="เลื่อนงาน ${i+1} ลง"${i<S.tasks.length-1?'':' disabled'}>↓</button><button class="x" data-del="${i}" aria-label="ลบงาน ${i+1}">ลบ</button></div></div>
+<div class="tk-meta">
+<label class="m">สถานะ<select class="stt" data-f="status">${Object.entries(STL).map(([k,v])=>`<option value="${k}"${s===k?' selected':''}>${v}</option>`).join('')}</select></label>
+${s==='doing'?`<label class="m">คืบหน้า %<input class="w70 num" type="number" min="0" max="100" step="5" data-f="progress" value="${esc(t.progress||0)}"></label>`:''}
+<label class="m">ระดับการตัดสินใจของคน<select data-f="level">${['<option value="">–</option>',...S.levels.map(l=>`<option value="${l.k}"${t.level==l.k?' selected':''}>L${l.k} ${esc(l.name)}</option>`)].join('')}</select></label>
+<label class="m">ปกติ (วัน)<input class="w70 num" type="number" min="0" step="0.5" data-f="base" value="${esc(t.base)}"></label>
+<div class="m">ใช้จริง (วัน)<span class="adjv"><span id="a${i}"></span><small id="w${i}"></small></span></div>
+<label class="m">ต่อจากงาน #<input class="w90" data-f="deps" value="${esc(t.deps)}" placeholder="เช่น 1,2"></label>
+<div class="m">ช่วงเวลา<b id="d${i}"></b>${cu}</div>
+${act}
+<label class="m">ระยะ (phase)<input class="wph" data-f="phase" list="phList" value="${esc(t.phase)}"></label>
+</div>
+<div class="tk-body">
+<label class="fl">คนต้องตัดสินใจ / ทำเอง<textarea data-f="human" rows="2">${esc(t.human)}</textarea></label>
+<label class="fl">Claude ช่วย<textarea data-f="ai" rows="2">${esc(t.ai)}</textarea></label>
+<label class="fl">หลักฐาน / ที่มา<textarea data-f="evidence" rows="2" placeholder="แหล่งที่มา ลิงก์ หรือเหตุผล">${esc(t.evidence)}</textarea></label>
+</div>${t.proposal?propRow(t,i):''}</article>`}).join('')||'<p class="note" style="padding:24px;background:var(--panel);border-radius:10px">ยังไม่มีภาระงาน — กด “ให้ Claude ร่างแผน” หรือ “+ เพิ่มงาน”</p>';
+$('phList').innerHTML=[...new Set(S.tasks.map(t=>t.phase).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');growAll()}
+const grow=el=>{if(!el||el.tagName!=='TEXTAREA')return;el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'};
+const growAll=()=>document.querySelectorAll('#tBody textarea').forEach(grow);
+let rzT=0;window.addEventListener('resize',()=>{cancelAnimationFrame(rzT);rzT=requestAnimationFrame(growAll)});
+function propRow(t,i){const p=t.proposal,ch=[];['status','progress','actualStart','actualEnd','base','level'].forEach(f=>{if(p[f]!==undefined&&p[f]!==''&&nv(f,p[f])!==nv(f,t[f]))ch.push(`${FL[f]} ${showV(f,t[f])} → ${showV(f,p[f])}`)});
+return `<div class="prop"><b>Claude เสนอ:</b> ${esc(ch.join(' • ')||'ปรับรายละเอียด')}${p.reason?` — ${esc(p.reason)}`:''}${p.evidence?` <span class="note">หลักฐาน: ${esc(p.evidence)}</span>`:''}<span class="acts"><button class="x" data-pa="${i}">รับ</button><button class="x" data-pr="${i}">ไม่รับ</button></span></div>`}
+function recalc(){buildWD();const b=schedule(false),a=schedule(true),A=asOf();
+S.tasks.forEach((t,i)=>{const w=$('w'+i);if(!w)return;const ok=t.level!==''&&t.level!=null;w.textContent=ok?`× ${W(t.level)} จาก ${+t.base||0}`:'เลือกระดับ';$('a'+i).textContent=ok?r1((+t.base||0)*W(t.level)):'–';
+const[s,e]=span(t);$('d'+i).textContent=s&&e?`${th(s)} – ${th(e)}`:''});
+$('fBase').textContent=r1(b);$('fAdj').textContent=r1(a);$('fSave').textContent=b?Math.round((1-a/b)*100)+'%':'–';
+const end=WD[Math.max(0,Math.ceil(a)-1)];$('fEnd').textContent=b?`ลดลง • เสร็จราว ${end?th(end):'–'}`:'ลดลง';
+const pr=$('prog');if(tracked()){const tot=S.tasks.reduce((x,t)=>x+(+t.base||0),0),dn=S.tasks.reduce((x,t)=>x+(+t.base||0)*(t.status==='done'?1:t.status==='doing'?(+t.progress||0)/100:0),0);
+const nd=S.tasks.filter(t=>t.status==='done').length,nc=S.tasks.filter(t=>t.status==='check').length;
+pr.hidden=false;pr.textContent=`เสร็จแล้ว ${nd}/${S.tasks.length} งาน • ความคืบหน้า ${tot?Math.round(dn/tot*100):0}% (ถ่วงตามวันปกติ) • เหลือราว ${r1(Math.max(0,a-A))} วันทำการ`+(S.project.asOf?` • ข้อมูล ณ ${th(pD(S.project.asOf))}`:'')+(nc?` • รอยืนยัน ${nc} งาน`:'')}else pr.hidden=true;
+const PS=phaseSpans();document.querySelectorAll('.phs').forEach(el=>{const x=PS.find(p=>p.n===el.dataset.ph);if(!x){el.textContent='';return}
+el.textContent=`${th(x.s)} – ${th(x.e)} • ${x.mo} เดือน`+(x.done?' • เสร็จแล้ว':x.over?` • เกิน ${maxM()} เดือน (ควรจบภายใน ${th(x.lim)})`:'');el.className='phs'+(x.over?' over':x.done?'':' ok')});
+drawGantt(Math.max(a,b));if(typeof marks==='function')marks()}
+function renderAll(){renderProject();renderLevels();renderTasks();recalc()}
+
+/* ---------- gantt ---------- */
+const svg=$('gantt'),gw=$('gWrap');let gMax=1;
+function drawGantt(max){gMax=max||1;const rows=S.tasks.length;gw.style.height=Math.max(160,rows*30+56)+'px';draw()}
+function draw(){const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd)return;const narrow=Wd<520,L=narrow?34:Math.min(240,Wd*.3),R=16,T=34,rh=30;const x=v=>L+(v/gMax)*(Wd-L-R);
+let tick=gMax<=20?5:gMax<=60?10:gMax<=150?20:50,g='';
+for(let v=0;v<=gMax;v+=tick){g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T-6}" y2="${H-10}" stroke="var(--rule)"/>`+(narrow&&v%(tick*2)?'':`<text x="${x(v)}" y="${T-12}" font-size="12" text-anchor="middle" fill="var(--mute)">${v}</text>`)}
+g+=`<text x="${L}" y="14" font-size="12" fill="var(--mute)">วันทำการ</text>`;
+S.tasks.forEach((t,i)=>{const y=T+i*rh;const nm=String(t.name||'');const lab=narrow?String(i+1):(i+1)+'. '+(nm.length>(L/8.5)?nm.slice(0,Math.floor(L/8.5))+'…':nm);const s=t.status||'todo';
+g+=`<text x="6" y="${y+19}" font-size="13" fill="var(--ink)">${esc(lab)}</text>`;
+if(s!=='done')g+=`<rect x="${x(t._esb)}" y="${y+5}" width="${Math.max(1,x(t._efb)-x(t._esb))}" height="20" rx="3" fill="none" stroke="var(--mute)" stroke-dasharray="4 3"/>`;
+const bx=x(t._esa),bw=Math.max(2,x(t._efa)-x(t._esa));
+if(s==='done')g+=`<rect x="${bx}" y="${y+9}" width="${bw}" height="12" rx="2" fill="var(--ink)" opacity=".35"><title>${esc(nm)}: เสร็จแล้ว</title></rect>`;
+else if(t.level){g+=`<rect x="${bx}" y="${y+9}" width="${bw}" height="12" rx="2" fill="${LC(+t.level)}"${s==='check'?' opacity=".55"':''}><title>${esc(nm)}: ${r1(t.base*W(t.level))} วัน (ปกติ ${esc(t.base)}) • ${STL[s]}</title></rect>`;
+if(s==='doing'&&+t.progress)g+=`<rect x="${bx}" y="${y+9}" width="${bw*Math.min(100,+t.progress)/100}" height="12" rx="2" fill="var(--ink)" opacity=".35"/>`}});
+const A=asOf();if(A){const ax=x(A);g+=`<line x1="${ax}" x2="${ax}" y1="${T-6}" y2="${H-6}" stroke="var(--brick)" stroke-width="2"/><text x="${Math.min(ax+4,Wd-60)}" y="${T-12}" font-size="12" fill="var(--brick)">ณ วันนี้</text>`}
+svg.innerHTML=g}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+/* ---------- edits ---------- */
+const nextKey=()=>'T'+String(1+Math.max(0,...S.tasks.map(t=>parseInt(String(t.key||'').slice(1))||0))).padStart(2,'0');
+S.tasks.forEach(t=>{if(!t.key)t.key=nextKey()});
+const bump=()=>{if(S.sample){S.sample=false;$('sampleTag').hidden=true}};
+$('lvBody').addEventListener('input',e=>{const i=e.target.dataset.lv;if(i==null)return;const v=parseFloat(e.target.value);if(v>0){S.levels[i].w=v;touched();recalc()}});
+$('tBody').addEventListener('input',e=>{const f=e.target.dataset.f,tr=e.target.closest('[data-i]');if(!f||!tr)return;const t=S.tasks[+tr.dataset.i];bump();touched();
+if(f==='base')t.base=parseFloat(e.target.value)||0;else if(f==='level')t.level=e.target.value===''?'':+e.target.value;else if(f==='progress')t.progress=Math.min(100,Math.max(0,parseFloat(e.target.value)||0));else t[f]=e.target.value;
+if(f==='status'){if(!S.project.asOf)S.project.asOf=iso(new Date()),$('pAsOf').value=S.project.asOf;if(t.status==='done'&&!t.actualEnd)t.actualEnd=S.project.asOf;renderTasks()}recalc()});
+$('tBody').addEventListener('change',e=>{if(e.target.dataset.f==='phase')renderTasks(),recalc()});
+$('tBody').addEventListener('input',e=>grow(e.target));
+const setView=c=>{$('tBody').classList.toggle('compact',c);$('bView').textContent=c?'แสดงรายละเอียดทั้งหมด':'แสดงแบบย่อ';$('bView').setAttribute('aria-pressed',String(c));if(!c)growAll();try{localStorage.setItem('planView',c?'compact':'full')}catch(e){}};
+$('bView').onclick=()=>setView(!$('tBody').classList.contains('compact'));try{if(localStorage.getItem('planView')==='compact')setView(true)}catch(e){}
+$('tBody').addEventListener('input',e=>{const n=e.target.dataset.pg;if(n==null)return;S.phases=S.phases||[];const x=S.phases.find(p=>p.name===n);if(x)x.goal=e.target.value;else S.phases.push({name:n,goal:e.target.value});touched();marks()});
+$('tBody').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;remember();touched();const k=+d+1;S.tasks.splice(+d,1);
+S.tasks.forEach(t=>{t.deps=depList(t).filter(n=>n!==k).map(n=>n>k?n-1:n).join(',')});bump();renderTasks();recalc()});
+$('bAdd').onclick=()=>{remember();touched();const p=S.tasks.length?S.tasks[S.tasks.length-1].phase:'';S.tasks.push({key:nextKey(),phase:p,name:'',base:1,level:'',deps:S.tasks.length?String(S.tasks.length):'',human:'',ai:''});bump();renderTasks();recalc();const n=document.querySelector(`[data-i="${S.tasks.length-1}"] textarea`);n&&n.focus()};
+[['pName','name'],['pGoal','goal'],['pStart','start'],['pHol','holidays'],['pTgt','clickup'],['pAsOf','asOf'],['pDone','doneNote']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S.project[k]=e.target.value;touched();if(k==='start'||k==='holidays'||k==='asOf')recalc()}));
+
+/* ---------- Claude ---------- */
+const st=(m,err)=>{$('status').textContent=m;$('status').className=err?'err':'';const c=$('cMsg');if(c){c.textContent=m;c.style.color=err?'var(--brick)':''}};
+const LVTXT=()=>S.levels.map(l=>`ระดับ ${l.k} "${l.name}": ${l.desc}`).join('\n');
+function busy(b){$('bDraft').disabled=b;$('bAssess').disabled=b}
+$('bDraft').onclick=async()=>{if(!sample)return st('หน้านี้ยังเรียก Claude ไม่ได้ในมุมมองนี้',true);
+if(!S.project.goal.trim())return st('กรุณาเขียนเป้าหมายโครงการก่อน',true);busy(true);st('Claude กำลังร่างแผน…');
+const prompt=`คุณเป็นผู้ช่วยวางแผนโครงการของหน่วยงานในมหาวิทยาลัยไทย ร่างแผนการดำเนินงานเป็นภาษาไทย
+ชื่อโครงการ: ${S.project.name}
+เป้าหมาย/ขอบเขต/ข้อจำกัด: ${S.project.goal}
+
+แบ่งโครงการเป็น phase แบบ MVP: phase 1 คือ MVP = รุ่นเล็กที่สุดที่ผู้ใช้จริงได้ใช้และได้คุณค่าหลัก phase ถัดไปเป็นการต่อยอดทีละรุ่น
+แต่ละ phase ต้องจบภายใน ${maxM()} เดือนตามปฏิทิน (นับเวลาที่มี Claude ช่วยและเวลารออนุมัติ) และจบด้วยงานส่งมอบ/ทดสอบกับผู้ใช้ของ phase นั้น
+ถ้างานไม่พอดี ให้ย้ายฟีเจอร์ไป phase ถัดไป อย่ายืด phase ตั้งชื่อ phase เช่น "1. MVP: ..." "2. ต่อยอด: ..." และเขียน goal ของทุก phase (ส่งมอบอะไร ให้ใครใช้)
+แตกงานรวม 8–20 ภาระงาน เรียงตามลำดับเวลา สำหรับแต่ละงาน:
+- base = จำนวนวันทำการถ้าทีมทำตามปกติโดยไม่มี AI ช่วย (ประเมินสมจริง รวมเวลารอการอนุมัติ/ประชุม)
+- level = ระดับการต้องใช้คนตัดสินใจ 1–5 ตามนิยามนี้
+${LVTXT()}
+- deps = ลำดับงานก่อนหน้า (นับจาก 1) ที่ต้องเสร็จก่อน อ้างได้เฉพาะงานที่อยู่ก่อนหน้า
+- human = สิ่งที่คนต้องตัดสินใจหรือทำเอง (สั้น)
+- ai = สิ่งที่ Claude ช่วยได้ (สั้น)
+${S.project.doneNote&&S.project.doneNote.trim()?`\nโครงการนี้ดำเนินการไปแล้วบางส่วน (ข้อมูล ณ ${S.project.asOf||'วันนี้'}): ${S.project.doneNote}\nให้รวมงานที่ทำไปแล้วไว้ในแผนด้วย กำหนด status เป็น done (เสร็จ), doing (กำลังทำ พร้อม progress 0-100) หรือ check (ข้อมูลไม่พอ ต้องให้คนยืนยัน) ใส่ actualStart/actualEnd (YYYY-MM-DD) เฉพาะที่ระบุในข้อมูล ห้ามเดาวันที่ ใส่ evidence เป็นข้อความที่อ้างจากข้อมูลข้างต้น งานที่ยังไม่เริ่มให้ status เป็น todo\n`:''}ตอบเป็น JSON เท่านั้น รูปแบบ {"phases":[{"name":"1. MVP: ...","goal":"..."}],"tasks":[{"phase":"1. ...","name":"...","base":5,"level":3,"deps":[1],"human":"...","ai":"...","status":"todo","progress":0,"actualStart":"","actualEnd":"","evidence":""}]}`;
+try{const r=await sample.json(prompt,{modelTier:'complex'});const ts=(r&&r.tasks)||[];if(!ts.length)throw{message:'ไม่ได้รับรายการงาน'};
+S.tasks=ts.map((t,i)=>({key:'T'+String(i+1).padStart(2,'0'),phase:String(t.phase||''),name:String(t.name||''),base:+t.base||1,level:Math.min(5,Math.max(1,Math.round(+t.level)||3)),deps:(Array.isArray(t.deps)?t.deps:[]).map(Number).filter(n=>n>0).join(','),human:String(t.human||''),ai:String(t.ai||''),status:STL[t.status]?t.status:'todo',progress:Math.min(100,Math.max(0,+t.progress||0)),actualStart:/^\d{4}-\d\d-\d\d$/.test(t.actualStart||'')?t.actualStart:'',actualEnd:/^\d{4}-\d\d-\d\d$/.test(t.actualEnd||'')?t.actualEnd:'',evidence:String(t.evidence||'')}));
+if(S.tasks.some(t=>t.status!=='todo')&&!S.project.asOf)S.project.asOf=iso(new Date());
+S.phases=(Array.isArray(r.phases)?r.phases:[]).map(p=>({name:String(p.name||''),goal:String(p.goal||'')}));
+remember();S.draft=Object.fromEntries(S.tasks.map(t=>[t.key,snap(t)]));S.reviewed=false;S.editedAfterConfirm=false;dirty=true;S.sample=false;const was=S.tracker&&S.tracker.pushedAt;if(was){S.planId='P'+Date.now().toString(36);S.reviewed=false;S.tracker={target:S.tracker.target}}renderAll();const ovp=phaseSpans().filter(p=>p.over);st(`ร่าง ${S.tasks.length} ภาระงานแล้ว`+(ovp.length?` — มี ${ovp.length} phase เกิน ${maxM()} เดือน ปรับก่อนยืนยัน`:'')+(was?' — นี่คือแผนชุดใหม่ งานเดิมใน ClickUp จะไม่ถูกจับคู่ Claude จะรายงานให้ตัดสินใจตอนซิงค์':' — ตรวจและแก้ได้ แล้วกด “บันทึกแผน”'))}
+catch(e){st(e&&e.code==='not_granted'?'ยังไม่ได้อนุญาตให้หน้านี้เรียก Claude':e&&e.code==='rate_limited'?'เรียกถี่เกินไป ลองใหม่อีกสักครู่':'ร่างไม่สำเร็จ: '+(e&&e.message||'ลองใหม่'),true)}finally{busy(false)}};
+$('bAssess').onclick=async()=>{if(!sample)return st('หน้านี้ยังเรียก Claude ไม่ได้ในมุมมองนี้',true);
+const idx=S.tasks.map((t,i)=>(!t.level||!t.human||!t.ai)&&t.name.trim()?i:-1).filter(i=>i>=0);if(!idx.length)return st('ทุกงานมีระดับและคำอธิบายครบแล้ว');busy(true);st(`Claude กำลังประเมิน ${idx.length} งาน…`);
+const prompt=`โครงการ: ${S.project.name}\nบริบท: ${S.project.goal}\nนิยามระดับการต้องใช้คนตัดสินใจ:\n${LVTXT()}\n\nประเมินงานต่อไปนี้ (ภาษาไทย):\n${idx.map(i=>`id ${i}: ${S.tasks[i].name} (ปกติ ${S.tasks[i].base} วัน)`).join('\n')}\nตอบ JSON เท่านั้น {"items":[{"id":0,"level":3,"human":"...","ai":"..."}]}`;
+try{const r=await sample.json(prompt);(r&&r.items||[]).forEach(it=>{const t=S.tasks[+it.id];if(!t||!idx.includes(+it.id))return;if(!t.level)t.level=Math.min(5,Math.max(1,Math.round(+it.level)||3));if(!t.human)t.human=String(it.human||'');if(!t.ai)t.ai=String(it.ai||'')});
+bump();touched();renderTasks();recalc();st('ประเมินเสร็จแล้ว')}catch(e){st('ประเมินไม่สำเร็จ: '+(e&&e.message||'ลองใหม่'),true)}finally{busy(false)}};
+
+/* ---------- copy & save ---------- */
+$('bCopy').onclick=async()=>{buildWD();schedule(false);schedule(true);
+const head=['ลำดับ','ระยะ','ภาระงาน','สถานะ','คืบหน้า%','ปกติ(วัน)','ระดับ','น้ำหนัก','ใช้จริง(วัน)','ต่อจาก','เริ่ม','เสร็จ','คนต้องตัดสินใจ','Claude ช่วย','หลักฐาน'];
+const cl=v=>String(v??'').replace(/[\t\n\r]+/g,' ');
+const rows=S.tasks.map((t,i)=>{const[s,e]=span(t);const st=t.status||'todo';return[i+1,t.phase,t.name,STL[st],st==='done'?100:st==='doing'?(t.progress||0):0,t.base,t.level,t.level?W(t.level):'',t.level?r1(t.base*W(t.level)):'',t.deps,s?iso(s):'',e?iso(e):'',t.human,t.ai,t.evidence].map(cl).join('\t')});
+try{await navigator.clipboard.writeText([head.join('\t'),...rows].join('\n'));st('คัดลอกแล้ว — วางใน Excel หรือ Google Sheets ได้เลย')}catch(e){st('คัดลอกไม่ได้ในมุมมองนี้',true)}};
+/* ---------- review: draft vs user edits, proposals, undo, confirm ---------- */
+const FL={name:'ชื่องาน',phase:'ระยะ',base:'วันปกติ',level:'ระดับ',deps:'ต่อจากงาน',status:'สถานะ',progress:'คืบหน้า %',actualStart:'เริ่มจริง',actualEnd:'เสร็จจริง',human:'คนต้องตัดสินใจ',ai:'Claude ช่วย',evidence:'หลักฐาน'};
+const nv=(f,v)=>f==='status'?String(v||'todo'):f==='base'||f==='progress'?String(+v||0):String(v??'').trim();
+const snap=t=>Object.fromEntries(Object.keys(FL).map(f=>[f,t[f]??'']));
+const showV=(f,v)=>f==='status'?STL[v||'todo']:f==='level'?(v?'L'+v:'–'):(v===''||v==null?'(ว่าง)':String(v));
+let dirty=false;const hist=[];
+function remember(){hist.push(JSON.stringify(S.tasks));if(hist.length>40)hist.shift();$('bUndo').disabled=false}
+function touched(){dirty=true;if(S.reviewed){S.reviewed=false;S.editedAfterConfirm=true}}
+function diffs(){const out=[];if(!S.draft)return out;const keys=new Set(S.tasks.map(t=>t.key));
+S.tasks.forEach((t,i)=>{const d=S.draft[t.key];if(!d){out.push({i,key:t.key,kind:'new',text:`เพิ่มงาน #${i+1} ${t.name||''}`});return}
+Object.keys(FL).forEach(f=>{if(nv(f,t[f])!==nv(f,d[f]))out.push({i,key:t.key,f,kind:'chg',text:`#${i+1} ${FL[f]}: ${showV(f,d[f])} → ${showV(f,t[f])}`})})});
+Object.entries(S.draft).forEach(([k,d])=>{if(!keys.has(k))out.push({key:k,kind:'del',text:`ลบงาน ${d.name||k}`})});return out}
+function marks(){const dl=diffs();document.querySelectorAll('#tBody [data-i]').forEach(tr=>{const t=S.tasks[+tr.dataset.i],d=S.draft&&S.draft[t.key];tr.classList.toggle('new',!!S.draft&&!d);
+tr.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f;el.classList.toggle('chg',!!(d&&f in FL&&nv(f,t[f])!==nv(f,d[f])))})});
+const np=S.tasks.filter(t=>t.proposal).length,nc=S.tasks.filter(t=>t.status==='check').length;
+$('cTitle').textContent=S.reviewed?`ยืนยันแผนแล้ว${S.confirmedAt?' เมื่อ '+th(pD(S.confirmedAt)):''}`:S.editedAfterConfirm?'มีการแก้ไขหลังยืนยัน — ตรวจแล้วกดยืนยันอีกครั้ง':S.draft?'ฉบับร่างจาก Claude — ปรับสถานะและรายละเอียดได้ทุกช่อง แล้วกดยืนยัน':'ฉบับร่าง — แก้ไขได้ทุกช่อง แล้วกดยืนยัน';
+$('cbar').className='cbar '+(S.reviewed?'ok':'wait');
+const bits=[];if(S.draft)bits.push(`แก้จากที่ Claude ร่าง ${dl.length} จุด`);if(np)bits.push(`ข้อเสนอจาก Claude รอตัดสิน ${np} งาน`);if(nc)bits.push(`งานรอยืนยันสถานะ ${nc} งาน`);if(dirty)bits.push('ยังไม่บันทึก');
+const PS=phaseSpans(),ov=PS.filter(p=>p.over),ng=PS.filter(p=>!p.goal.trim()),allow=(S.rules||{}).longPhaseReason;if(ov.length)bits.push(`phase เกิน ${maxM()} เดือน ${ov.length} phase`+(allow?' (ได้รับยกเว้น)':''));
+$('cInfo').textContent=bits.join(' • ');$('bDiff').hidden=!dl.length;$('bDiff').textContent=`ดูสิ่งที่แก้ (${dl.length})`;$('bAcceptAll').hidden=!np;
+const block=np?'ตัดสินข้อเสนอของ Claude ให้ครบก่อน':ov.length&&!allow?`phase “${ov[0].n}” ยาว ${ov[0].mo} เดือน เกินกติกา MVP ${maxM()} เดือน — ย้ายงานไป phase ถัดไป แบ่ง phase หรือให้งานทำคู่ขนาน`:ng.length?`ใส่เป้าหมายของ phase “${ng[0].n||'(ไม่มีชื่อ)'}” ก่อน`:nc?'เปลี่ยนสถานะงานที่ “รอยืนยัน” ให้ครบก่อน':S.tasks.some(t=>!t.level||!String(t.name||'').trim())?'ทุกงานต้องมีชื่อและระดับ':'';
+$('bConfirm').disabled=!!block||S.reviewed;$('bConfirm').title=block;$('cBlock').textContent=S.reviewed?'':block;
+if(!$('diffList').hidden)renderDiff(dl)}
+function renderDiff(dl){$('diffList').innerHTML=(dl||diffs()).map((x,j)=>`<li><span>${esc(x.text)}</span>${x.kind==='chg'?`<button class="x" data-rv="${j}">คืนค่าของ Claude</button>`:x.kind==='del'?`<button class="x" data-rv="${j}">นำกลับมา</button>`:''}</li>`).join('')||'<li>ไม่มีการแก้ไข</li>'}
+$('bDiff').onclick=()=>{const l=$('diffList');l.hidden=!l.hidden;$('bDiff').setAttribute('aria-expanded',String(!l.hidden));if(!l.hidden)renderDiff()};
+$('diffList').addEventListener('click',e=>{const j=e.target.dataset.rv;if(j==null)return;const x=diffs()[+j];if(!x)return;remember();
+if(x.kind==='chg'){S.tasks[x.i][x.f]=S.draft[x.key][x.f]}else if(x.kind==='del'){S.tasks.push({key:x.key,...S.draft[x.key],deps:''})}
+touched();renderTasks();recalc()});
+function applyProp(t,ok){const p=t.proposal;if(!p)return;if(ok)['status','progress','actualStart','actualEnd','evidence','base','level'].forEach(f=>{if(p[f]!==undefined&&p[f]!=='')t[f]=p[f]});delete t.proposal}
+$('tBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.pa!=null||b.dataset.pr!=null){remember();applyProp(S.tasks[+(b.dataset.pa??b.dataset.pr)],b.dataset.pa!=null);touched();renderTasks();recalc();return}
+if(b.dataset.mv!=null){const[i,dir]=b.dataset.mv.split(',').map(Number),j=i+dir;if(j<0||j>=S.tasks.length)return;const lo=Math.min(i,j),hi=Math.max(i,j);if(depList(S.tasks[hi]).includes(lo+1))return st(`เลื่อนไม่ได้: งาน #${hi+1} ต้องทำต่อจากงาน #${lo+1} — แก้ช่อง “ต่อจากงาน” ก่อน`,true);remember();
+const map=n=>n===i+1?j+1:n===j+1?i+1:n;[S.tasks[i],S.tasks[j]]=[S.tasks[j],S.tasks[i]];
+S.tasks.forEach((t,k)=>{t.deps=depList(t).map(map).filter(n=>n<k+1).join(',')});touched();renderTasks();recalc();const f=document.querySelector(`[data-i="${j}"] [data-mv="${j},${dir}"]`);f&&f.focus()}});
+$('bAcceptAll').onclick=()=>{remember();S.tasks.forEach(t=>applyProp(t,true));touched();renderTasks();recalc();st('รับข้อเสนอของ Claude ทั้งหมดแล้ว')};
+$('bUndo').onclick=()=>{const h=hist.pop();if(!h)return;S.tasks=JSON.parse(h);dirty=true;renderTasks();recalc();$('bUndo').disabled=!hist.length;st('ย้อนกลับแล้ว')};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('bUndo').click()}});
+let lastFocus=null;$('tBody').addEventListener('focusin',e=>{const f=e.target.dataset.f,tr=e.target.closest('[data-i]');const id=f&&tr?tr.dataset.i+f:null;if(id&&id!==lastFocus){remember();lastFocus=id}});
+async function save(msg){if(!art){st('บันทึกไม่ได้ในมุมมองนี้ (ต้องเป็นเจ้าของหรือผู้แก้ไข)',true);return false}
+try{const doc=new DOMParser().parseFromString(TPL,'text/html');doc.querySelectorAll('script:not(#state):not(#app)').forEach(s=>{if(s.closest('body')&&!s.id)s.remove()});
+doc.documentElement.removeAttribute('data-theme');const clean=JSON.parse(JSON.stringify(S,(k,v)=>k.startsWith('_')?undefined:v));
+doc.getElementById('state').textContent=JSON.stringify(clean).replace(/</g,'\\u003c');dirty=false;await art.publish('<!DOCTYPE html>\n'+doc.documentElement.outerHTML);st(msg);return true}
+catch(e){dirty=true;st(e&&e.code==='conflict'?'มีคนบันทึกก่อน หน้าจะโหลดฉบับล่าสุด':e&&(e.code==='not_writer'||e.code==='not_granted')?'คุณมีสิทธิ์ดูอย่างเดียว':'บันทึกไม่สำเร็จ',true);marks();return false}}
+$('bSave').onclick=async()=>{$('bSave').disabled=true;st('กำลังบันทึก…');await save('บันทึกฉบับร่างแล้ว');$('bSave').disabled=false;marks()};
+$('bConfirm').onclick=async()=>{if($('bConfirm').disabled)return;S.tasks.forEach(t=>{if(t.status==='done'&&!String(t.evidence||'').trim())t.evidence='ผู้ใช้ยืนยันในหน้าแผน'});
+const prev=[S.reviewed,S.confirmedAt,S.editedAfterConfirm];S.reviewed=true;S.confirmedAt=iso(new Date());S.editedAfterConfirm=false;$('bConfirm').disabled=true;st('กำลังยืนยันและบันทึก…');
+if(!(await save('ยืนยันแผนแล้ว — บอก Claude ในแชทได้เลย เช่น “ซิงค์แผนเข้า ClickUp”'))){[S.reviewed,S.confirmedAt,S.editedAfterConfirm]=prev}marks()};
+
+renderAll();
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+let tries=0;const hook=()=>{if(window.claude&&window.claude.use){window.claude.use('sample').then(s=>{sample=s;if(!s){$('bDraft').hidden=true;$('bAssess').hidden=true}});window.claude.use('artifact').then(a=>{art=a;if(!a){$('bSave').hidden=true;$('bConfirm').disabled=true;$('cBlock').textContent='มุมมองนี้บันทึก/ยืนยันไม่ได้'}})}
+else if(++tries<40)setTimeout(hook,250);else{$('bDraft').hidden=true;$('bAssess').hidden=true;$('bSave').hidden=true;$('bConfirm').disabled=true}};hook();
+}
+</script>
+</body>
+</html>

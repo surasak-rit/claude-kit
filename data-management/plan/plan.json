@@ -1,0 +1,218 @@
+{
+ "project": {
+  "name": "OpenMetadata: การบริหารจัดการข้อมูลองค์กร ปี 2570",
+  "goal": "ใช้ OpenMetadata เป็นศูนย์กลาง metadata ขององค์กร (Catalog, Glossary, Classification/PII, Data Quality, Lineage) เริ่มนำร่องโดเมน Education แล้วขยายทุกโดเมน ภายใต้ธรรมาภิบาลข้อมูลที่มีเจ้าของและผู้ดูแลชัดเจน; เป้าหมายสิ้นปี: Owner/คำอธิบาย ≥90%, PII ติดแท็ก 100%, Tier 1–2 มี DQ test ≥80%",
+  "start": "2027-01-04",
+  "holidays": "2027-04-06, 2027-04-13, 2027-04-14, 2027-04-15, 2027-05-04, 2027-06-03, 2027-07-28, 2027-08-12, 2027-10-13, 2027-12-10, 2027-12-31"
+ },
+ "phases": [
+  {
+   "name": "1. MVP: Data Catalog โดเมน Education",
+   "goal": "Steward และผู้ใช้ข้อมูลโดเมน Education ค้นหาตาราง Data Lake/SmartEdu ได้ใน OpenMetadata พร้อมเจ้าของ คำอธิบาย และข้อมูลจาก Data Inventory แทนสเปรดชีต"
+  },
+  {
+   "name": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)",
+   "goal": "Steward/Data Engineering ได้รับแจ้งเตือนคุณภาพข้อมูลอัตโนมัติ เห็นเส้นทางข้อมูลถึงรายงาน MU Analytic และ DPO มีรายการคอลัมน์ PII ที่รับรองแล้ว พร้อม Glossary รุ่นแรก"
+  },
+  {
+   "name": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student",
+   "goal": "ทุกกอง/โดเมนหลักมีเจ้าของ ผู้ดูแล และ metadata ใน OpenMetadata พร้อม mapping ERP → SAP S/4HANA สำหรับฝั่งการเงิน"
+  },
+  {
+   "name": "4. ต่อยอด: Data Product และงานประจำ (BAU)",
+   "goal": "ชุดข้อมูลเผยแพร่ใน MU Data Platform เป็น Data Product ที่มี Data Contract และ Certification และส่งมอบกระบวนการให้ DGO ดูแลเป็นงานประจำ (การย้าย connector ไป S/4HANA ทำเป็นงาน BAU หลัง go-live ~ต.ค. 2570)"
+  }
+ ],
+ "tasks": [
+  {
+   "key": "T01",
+   "phase": "1. MVP: Data Catalog โดเมน Education",
+   "name": "แต่งตั้งคณะกรรมการธรรมาภิบาลข้อมูล, DGO และ Data Steward รายกอง (RACI)",
+   "base": 15,
+   "level": 5,
+   "deps": "",
+   "human": "ผู้บริหารเลือกและลงนามคำสั่งแต่งตั้ง, กองส่งรายชื่อ Steward",
+   "ai": "ร่างคำสั่ง, TOR บทบาท และตาราง RACI"
+  },
+  {
+   "key": "T02",
+   "phase": "1. MVP: Data Catalog โดเมน Education",
+   "name": "ยืนยันเทคโนโลยี Data Lake/Pipeline/BI/SSO และจัดหาโครงสร้างพื้นฐาน + บัญชี read-only",
+   "base": 10,
+   "level": 4,
+   "deps": "",
+   "human": "IT Infra อนุมัติทรัพยากร, ตัดสินใจ self-hosted หรือ managed",
+   "ai": "ทำรายการ connector, sizing และเทียบต้นทุนทางเลือก"
+  },
+  {
+   "key": "T03",
+   "phase": "1. MVP: Data Catalog โดเมน Education",
+   "name": "ร่างนโยบายชั้นความลับข้อมูล, Tier, Retention และมาตรฐานคำอธิบาย",
+   "base": 8,
+   "level": 3,
+   "deps": "",
+   "human": "DGO + DPO กำหนดเกณฑ์ตามระเบียบมหาวิทยาลัย/PDPA",
+   "ai": "ร่างนโยบายจากแนวปฏิบัติและตัวอย่างข้อมูลจริง"
+  },
+  {
+   "key": "T04",
+   "phase": "1. MVP: Data Catalog โดเมน Education",
+   "name": "ติดตั้ง OpenMetadata (Dev+Prod), SSO, Teams/Roles/Policies และ metadata model (Domains, Classifications, Custom Properties)",
+   "base": 14,
+   "level": 3,
+   "deps": "2",
+   "human": "Data Engineering ติดตั้งและตัดสินใจค่าด้านความปลอดภัย",
+   "ai": "เขียน Helm values/Compose และสคริปต์สร้าง metadata model"
+  },
+  {
+   "key": "T05",
+   "phase": "1. MVP: Data Catalog โดเมน Education",
+   "name": "ทำความสะอาด Data Inventory, ingest Data Lake + SmartEdu และนำเข้า Inventory (owner, tags, custom properties)",
+   "base": 14,
+   "level": 2,
+   "deps": "4",
+   "human": "Steward ยืนยันชื่อระบบต้นทาง/การจับคู่ที่ไม่แน่ใจ",
+   "ai": "ปรับชื่อให้เป็นมาตรฐาน จับคู่ FQN และเขียนสคริปต์นำเข้าผ่าน SDK/CSV"
+  },
+  {
+   "key": "T06",
+   "phase": "1. MVP: Data Catalog โดเมน Education",
+   "name": "Steward Education เขียนคำอธิบายตาราง Master/Reference, อบรม Steward รุ่น 1 และทดสอบใช้งานกับผู้ใช้ (ส่งมอบ MVP)",
+   "base": 10,
+   "level": 3,
+   "deps": "1,5",
+   "human": "Steward ตรวจความถูกต้องเชิงธุรกิจ, ผู้ใช้ทดลองค้นหา, freeze สเปรดชีต",
+   "ai": "ร่างคำอธิบายจาก schema/profiling และทำคู่มืออบรม"
+  },
+  {
+   "key": "T07",
+   "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)",
+   "name": "เสนอคณะกรรมการอนุมัตินโยบายชั้นความลับ, Tier และ Retention",
+   "base": 15,
+   "level": 5,
+   "deps": "1,3",
+   "human": "คณะกรรมการพิจารณาและมีมติ",
+   "ai": "เตรียมวาระ สรุปประเด็น และตัวอย่างผลกระทบ"
+  },
+  {
+   "key": "T08",
+   "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)",
+   "name": "กำหนด Tier ตาราง Education, ตั้ง Profiler, DQ Test Suite (Tier 1–2) และ Alerts",
+   "base": 12,
+   "level": 2,
+   "deps": "6,7",
+   "human": "Steward กำหนดกฎธุรกิจและเกณฑ์ผ่าน",
+   "ai": "เสนอ test จาก profiling และเขียน custom SQL test"
+  },
+  {
+   "key": "T09",
+   "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)",
+   "name": "เก็บ lineage จาก query log, pipeline และ dashboard connector ของ MU Analytic",
+   "base": 10,
+   "level": 3,
+   "deps": "6",
+   "human": "Data Engineering ยืนยันเส้นทางที่ระบบอนุมานผิด",
+   "ai": "ตั้งค่า ingestion, ตรวจช่องว่างของ lineage และเติมด้วย API"
+  },
+  {
+   "key": "T10",
+   "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)",
+   "name": "Auto-classification PII/PDPA แล้วให้ Steward และ DPO ตรวจรับรอง",
+   "base": 10,
+   "level": 4,
+   "deps": "6,7",
+   "human": "DPO ตัดสินใจและรับรองชั้นข้อมูลส่วนบุคคล",
+   "ai": "รัน auto-classification และสรุปรายการคอลัมน์ที่ต้องตรวจ"
+  },
+  {
+   "key": "T11",
+   "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)",
+   "name": "สร้าง Glossary กลาง + Education (≥ 80 คำ) ผ่าน workflow อนุมัติ",
+   "base": 15,
+   "level": 4,
+   "deps": "6",
+   "human": "Steward/คณะกรรมการนิยามและอนุมัติคำศัพท์",
+   "ai": "ร่างนิยามจากระเบียบ/รายงานและผูกคำกับคอลัมน์"
+  },
+  {
+   "key": "T12",
+   "phase": "2. ต่อยอด: คุณภาพข้อมูล Lineage และ PII (Education)",
+   "name": "ทดสอบกับ Steward/ผู้ใช้ และรายงาน KPI ไตรมาส 2 ต่อคณะกรรมการ (ส่งมอบ phase 2)",
+   "base": 3,
+   "level": 4,
+   "deps": "8,9,10,11",
+   "human": "DGO นำเสนอผลและรับข้อเสนอแนะ",
+   "ai": "สรุป KPI จาก Data Insights และร่างรายงาน"
+  },
+  {
+   "key": "T13",
+   "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student",
+   "name": "Onboard โดเมน Finance (ERP เดิม): metadata, owner, คำอธิบาย, Tier, DQ",
+   "base": 12,
+   "level": 4,
+   "deps": "12",
+   "human": "กองคลังกำหนดความหมายและสิทธิ์ข้อมูลการเงิน",
+   "ai": "ทำซ้ำ playbook นำร่อง ร่างคำอธิบายและ test"
+  },
+  {
+   "key": "T14",
+   "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student",
+   "name": "ทำ mapping ตาราง ERP เดิม → SAP S/4HANA (Glossary + lineage ล่วงหน้า)",
+   "base": 10,
+   "level": 4,
+   "deps": "13",
+   "human": "กองคลัง/ทีม S/4HANA ยืนยันการจับคู่",
+   "ai": "ร่าง mapping จาก schema ทั้งสองฝั่ง"
+  },
+  {
+   "key": "T15",
+   "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student",
+   "name": "Onboard โดเมน Research (MUREX, SciVal)",
+   "base": 10,
+   "level": 3,
+   "deps": "12",
+   "human": "กองบริหารงานวิจัยตรวจคำอธิบายและตัวชี้วัด",
+   "ai": "ตั้ง connector และร่าง metadata"
+  },
+  {
+   "key": "T16",
+   "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student",
+   "name": "Onboard โดเมน HR และ Student พร้อมตรวจ PII กับ DPO",
+   "base": 12,
+   "level": 4,
+   "deps": "12",
+   "human": "เจ้าของข้อมูลและ DPO รับรองข้อมูลส่วนบุคคล",
+   "ai": "ร่าง metadata และรายการคอลัมน์ PII"
+  },
+  {
+   "key": "T17",
+   "phase": "3. ต่อยอด: ขยายโดเมน Finance, Research, HR, Student",
+   "name": "อบรม Steward รุ่น 2 และผู้ใช้ทั่วไป, ทดสอบใช้งานและส่งมอบ phase 3",
+   "base": 5,
+   "level": 3,
+   "deps": "14,15,16",
+   "human": "Steward แต่ละกองทดลองใช้และยืนยันความพร้อม",
+   "ai": "ปรับคู่มือ/สไลด์อบรมและแบบสอบถาม"
+  },
+  {
+   "key": "T18",
+   "phase": "4. ต่อยอด: Data Product และงานประจำ (BAU)",
+   "name": "ลงทะเบียน Data Products + Data Contracts ของ MU Data Platform และเริ่ม Certification (Gold/Silver/Bronze)",
+   "base": 15,
+   "level": 3,
+   "deps": "17",
+   "human": "Data Owner กำหนด SLA และรับรองชุดข้อมูล",
+   "ai": "ร่าง contract จาก schema/DQ ปัจจุบัน และประเมินเกณฑ์ certification"
+  },
+  {
+   "key": "T20",
+   "phase": "4. ต่อยอด: Data Product และงานประจำ (BAU)",
+   "name": "ส่งมอบกระบวนการ BAU ให้ DGO (รวมแผน re-point ERP → S/4HANA หลัง go-live), ทบทวนผลและเสนอแผนต่อ",
+   "base": 10,
+   "level": 4,
+   "deps": "18",
+   "human": "DGO รับมอบงาน, คณะกรรมการพิจารณาแผนปีถัดไป",
+   "ai": "สรุป KPI ทั้งปี บทเรียน และร่างแผน 2571"
+  }
+ ]
+}
